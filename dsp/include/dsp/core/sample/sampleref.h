@@ -8,30 +8,35 @@
 //
 //declarations
 
-REFLEX_NS(DSP)
+namespace DSP
+{
 
-struct SampleRef;
+	struct SampleRef;
 
-REFLEX_END
+}
 
 
 
 
 //
-//
+//SampleRef
 
 struct DSP::SampleRef
 {
+	SampleRef(const Sample & sample, const Pair <Int> & trim, bool loop)
+		: sample(sample)
+		, trim(trim)
+		, loop(loop)
+	{
+	}
+
 	SampleRef()
-		: trim({ 0, 1 })
-		, loop(false)
+		: SampleRef(Sample::null, { 0, 1 }, false)
 	{
 	}
 
 	SampleRef(const Sample & sample)
-		: sample(sample)
-		, trim({0, Int(sample.length)})
-		, loop(false)
+		: SampleRef(sample, {0, Int(sample.length)}, false)
 	{
 	}
 
@@ -42,16 +47,7 @@ struct DSP::SampleRef
 	{
 	}
 
-	SampleRef(const Sample & sample, const Pair <Int> & trim, bool loop)
-		: sample(sample)
-		, trim(trim)
-		, loop(loop)
-	{
-	}
-
 	ConstReference <Sample> sample;
-
 	Pair <Int> trim;
-
 	bool loop;
 };

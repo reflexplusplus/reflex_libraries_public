@@ -29,6 +29,8 @@ public:
 
 	static FileFormat & null;
 
+	struct ExternalFormatImporter;
+
 
 
 	//access
@@ -77,28 +79,21 @@ protected:
 
 
 
-
 //
-//Secondary API
+//FileFormat::ExternalFormatImporter
 
-namespace Netx
-{
-
-	struct ExternalFileImporter;
-
-}
-
-
-
-
-//
-//Importer 
-
-struct Netx::ExternalFileImporter : public Object
+struct Netx::FileFormat::ExternalFormatImporter : public Object
 {
 	using FunctionPointer = FunctionPointer <bool(Module & module, File::ResourcePool::Lock & lock, const WString::View & path, System::FileHandle & instream)>;
 
-	FunctionPointer import = nullptr;
+	ExternalFormatImporter(WString::View ext, FunctionPointer importer, bool autoreset)
+		: ext(ext)
+		, importer(importer)
+		, autoreset(autoreset)
+	{
+	}
 
-	bool autoreset = true;
+	const WString::View ext;
+	const FunctionPointer importer;
+	const bool autoreset;
 };

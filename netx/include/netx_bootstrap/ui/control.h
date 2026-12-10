@@ -48,6 +48,8 @@ public:
 	
 	void Connect(WillRetain <Netx::PropertySet> propertyset, Key32 id);
 
+	void Connect(ConstWillRetain <PropertyDef> definition, WillRetain <Reflex::Object> target, Key32 id);
+
 	void Disconnect();
 };
 
@@ -120,11 +122,10 @@ public:
 
 protected:
 
+	bool OnEvent(GLX::Object & src, GLX::Event & e) override;
+
 	void OnSetProperty(Address address, Reflex::Object & object) override;
 
-
-
-	bool OnEvent(GLX::Object & src, GLX::Event & e) override;
 
 
 private:
@@ -212,6 +213,11 @@ inline void Netx::ParameterControl::SetDragDropID(Key32 id)
 inline Key32 Netx::ParameterControl::GetDragDropID() const
 {
 	return m_dragdropid;
+}
+
+inline void Netx::ParameterControl::SetValueAtomic(Value32 value)
+{
+	if (parameter) SetValueNormalizedAtomic(parameter->ValueToNormal(value), true);
 }
 
 inline void Netx::Connect(ParameterControl & control, WillRetain <ParameterSet> parameterset, UInt index)

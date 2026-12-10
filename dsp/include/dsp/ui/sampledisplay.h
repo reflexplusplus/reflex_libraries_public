@@ -8,11 +8,12 @@
 //
 //declarations
 
-REFLEX_NS(DSP)
+namespace DSP
+{
 
-class SampleDisplay;
+	class SampleDisplay;
 
-REFLEX_END
+}
 
 
 
@@ -67,7 +68,7 @@ public:
 		
 	void ClearSample();
 	 
-	bool SetSample(const Sample & sample, Pair <UInt> region = { 0, kMaxUInt32 });
+	bool SetSample(WillRetain <const Sample> sample, Pair <UInt> region = { 0, kMaxUInt32 });
 
 	ConstAlreadyRetained <Sample> GetSample() const;
 
@@ -75,6 +76,8 @@ public:
 	void OpenSample();	//file dialog
 
 	void EnableOpenSample(bool enable);
+
+	void EnableTrimExport(bool enable) { m_trim_export_enabled = enable; }
 
 
 
@@ -128,6 +131,8 @@ private:
 	bool m_yaxis;
 
 	bool m_open_sample_enabled;
+
+	bool m_trim_export_enabled;
 
 	UInt8 m_channel_flags;
 	

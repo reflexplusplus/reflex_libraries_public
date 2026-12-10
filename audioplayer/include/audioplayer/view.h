@@ -1,6 +1,6 @@
 #pragma once
 
-#include "engine.h"
+#include "component.h"
 #include "netx_bootstrap/ui.h"
 #include "dsp/ui/sampledisplay.h"
 
@@ -10,9 +10,11 @@
 //
 // declarations
 
-namespace Audio
+namespace AudioPlayer
 {
 	class PatternView;
+
+	class PatternPropertiesView;
 
 }
 
@@ -22,30 +24,34 @@ namespace Audio
 //
 // PatternView
 
-class Audio::PatternView : public Netx::Detail::ComponentView
+class AudioPlayer::PatternView : public Netx::Detail::ComponentView
 {
 public:
 
 	REFLEX_OBJECT(PatternView, Netx::Detail::ComponentView);
 
+	enum HeaderSide
+	{
+		kHeaderLeft,
+		kHeaderRight
+	};
+
 	struct SourceTiming
 	{
-		Float32 bpm = 0.0f;
+		Float32 beats = 0.0f; // Whole-sample beat count, or zero when unknown.
 		Pair <UInt> region = {};
 	};
 
 	struct Host
 	{
-		// Returns a finite, positive source BPM.
-		Function <SourceTiming(const DSP::Sample &)> read_timing;
-		Function <void(const DSP::Sample &, const SourceTiming &)> store_timing;
+		Function <SourceTiming(const DSP::Sample &)> read_source;
 		Function <Float64()> get_track_bps;
 		Function <void(UInt32)> seek;
 	};
 
 	// lifetime
 
-	[[nodiscard]] static Unretained <PatternView> Create(AudioPlayer & player, Host host);
+	[[nodiscard]] static Unretained <PatternView> Create(Component & player, Host host);
 
 
 	virtual void SetPattern(Key32 id) = 0;
@@ -55,23 +61,34 @@ public:
 
 	// display
 
-	virtual void EnableTrim(bool enable) = 0;
-
-	virtual bool IsTrimEnabled() const = 0;
-
-	// Region-relative source sample position, supplied by the owner.
-	virtual void SetPlayPosition(Float64 position) = 0;
-
 	virtual AlreadyRetained <DSP::SampleDisplay> GetSampleDisplay() = 0;
 	
-	virtual AlreadyRetained <GLX::Object> GetHeaderClientArea() = 0;
+	virtual AlreadyRetained <GLX::Object> GetHeaderClientArea(HeaderSide side) = 0;
 
 
-	const AlreadyRetained <AudioPlayer> player;
+	const AlreadyRetained <Component> player;
 
 
 protected:
 
-	PatternView(AudioPlayer & player);
+	PatternView(Component & player);
 
+};
+
+
+
+class AudioPlayer::PatternPropertiesView : public Netx::Detail::ComponentView
+{
+public:
+
+	REFLEX_OBJECT(PatternPropertiesView, Netx::Detail::ComponentView);
+
+	// Supplies the current track tempo for estimating Fill when there is no track tempo map.
+	[[nodiscard]] static Unretained <PatternPropertiesView> Create(Component & player, Function<Float64()> get_track_bps);
+
+	virtual void SetPattern(Key32 id) = 0;
+
+protected:
+
+	using ComponentView::ComponentView;
 };

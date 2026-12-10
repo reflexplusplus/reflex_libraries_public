@@ -31,7 +31,8 @@ public:
 	enum Flags : UInt8
 	{
 		kFlagResources = MakeBit(0),
-		kFlagNetworkAttachment = MakeBit(1)
+		kFlagNetworkAttachment = MakeBit(1),
+		kFlagReserved = MakeBit(7)	//internal use module_storage
 	};
 
 
@@ -51,7 +52,7 @@ public:
 
 	void Attach(Access access, Module & module, bool module_persistence = true);
 
-	void Detach(Access access);
+	void Detach(Access access, bool permanent = true);	//false retains module-owned state for reattachment
 
 
 
@@ -89,8 +90,6 @@ public:
 	const Key32 uid;
 
 	const bool valid;
-
-	const bool module_storage;	//module owns automatic store, restore, reset and dormant state
 
 	const UInt16 chunk_version;
 
@@ -139,7 +138,7 @@ protected:
 
 	virtual void OnAttachModule() {}
 
-	virtual void OnDetachModule() {}
+	virtual void OnDetachModule(bool permanent) {}
 
 	virtual void OnAttachNetwork(Network &) {}	//requires kFlagNetworkAttachment
 

@@ -14,6 +14,11 @@ namespace Netx
 	class PropertyDef;
 
 
+	Value32 GetProperty(const Object & target, const PropertyDef & def, Key32 id);
+	
+	void SetProperty(Object & target, const PropertyDef & def, Key32 id, Value32 value);
+
+
 	using ToStringFn = FunctionPointer <WString(const PropertyDef&, Value32)>;
 
 	using FromStringFn = FunctionPointer <Value32(const PropertyDef&, WString::View)>;

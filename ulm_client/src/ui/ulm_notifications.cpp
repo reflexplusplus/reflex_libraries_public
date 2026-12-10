@@ -103,14 +103,14 @@ void ULM::AttachNotificationHandler(GLX::Object & object)
 	});
 }
 
-bool ULM::EmitNotification(GLX::Object & object, const WString::View & msg)
+bool ULM::EmitNotification(GLX::Object & object, WString::View msg)
 {
 	REFLEX_ASSERT(GLX::module.IsInitialised());
 
 	return GLX::Emit(object, kNotification, GLX::kvalue, msg);
 }
 
-void ULM::EmitGlobalNotification(const WString::View & msg)
+void ULM::EmitGlobalNotification(WString::View msg)
 {
 	if (GLX::module.IsInitialised())
 	{

@@ -65,6 +65,11 @@ static_assert(sizeof(GateEvent) == sizeof(Event));
 static_assert(sizeof(ControllerEvent) == sizeof(Event));
 static_assert(sizeof(ProgramChangeEvent) == sizeof(Event));
 
+struct StringConvertorRef
+{
+	const StringConvertor & convertor = kAsContinuous;
+};
+
 REFLEX_END
 
 

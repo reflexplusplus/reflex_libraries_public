@@ -34,8 +34,6 @@ public:
 
 	//lifetime
 
-	[[nodiscard]] static Unretained <Parameter> Create();
-
 	[[nodiscard]] static Unretained <Parameter> Create(ParameterSet & parameterset, UInt paramidx);
 
 	[[nodiscard]] static Unretained <Parameter> Create(const Parameter & ref);
@@ -102,11 +100,6 @@ REFLEX_SET_TRAIT(Netx::Parameter,IsAbstract);
 
 //
 //impl
-
-inline Unretained <Netx::Parameter> Netx::Parameter::Create()
-{
-	return Create(ParameterSet::Allocation::null, 0, PropertyDef::null);
-}
 
 inline Unretained <Netx::Parameter> Netx::Parameter::Create(const Parameter & paramref)
 {

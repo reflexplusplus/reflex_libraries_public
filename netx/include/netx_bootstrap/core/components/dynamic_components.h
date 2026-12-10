@@ -64,7 +64,7 @@ protected:
 
 	void OnAttachModule() override;
 
-	void OnDetachModule() override;
+	void OnDetachModule(bool permanent) override;
 
 	void OnRestore(Data::Archive::View & stream, Key32 context) override;
 

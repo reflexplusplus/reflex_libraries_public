@@ -21,9 +21,12 @@ inline WString::View GetSamplePath(const File::ResourcePool::Lock & lock, const 
 }
 
 
+Bootstrap::Value32 GetSampleMetadata(const Sample & sample, Key32 id, Bootstrap::Value32 fallback = {});
+
+
 inline Pair <UInt> GetMetaDataLoop(const Sample & sample)	//b will be zero if no loop
 {
-	return { sample.Get(DSP::Sample::kLoopStart).uvalue, sample.Get(DSP::Sample::kLoopLength).uvalue };
+	return { GetSampleMetadata(sample, Sample::kLoopStart).uvalue, GetSampleMetadata(sample, Sample::kLoopLength).uvalue };
 }
 
 inline Float64 beats2bps(const Sample & sample, Float64 beats)
@@ -54,7 +57,9 @@ REFLEX_END
 
 REFLEX_NS(DSP::Detail)
 
-UInt32 GetFileExtensionHash(const WString::View & path);
+Bootstrap::Value32 GetSampleMetadata(Data::Archive::View metadata, Bootstrap::Value32 fallback = {});
+
+UInt32 MakeFileExtensionHash(WString::View ext);
 
 DSP::Sample * LoadWAVE(Key32 id, File::Attributes::Status status, const Data::PropertySet & riff);
 
@@ -70,6 +75,22 @@ REFLEX_END
 //
 //impl
 
+REFLEX_INLINE Reflex::Bootstrap::Value32 DSP::Detail::GetSampleMetadata(Data::Archive::View metadata, Bootstrap::Value32 fallback)
+{
+	if (metadata.size == sizeof(Bootstrap::Value32))
+	{
+		Bootstrap::Value32 value;
+		MemCopy(metadata.data, &value, sizeof(value));
+		return value;
+	}
+	return fallback;
+}
+
+REFLEX_INLINE Reflex::Bootstrap::Value32 DSP::GetSampleMetadata(const Sample & sample, Key32 id, Bootstrap::Value32 fallback)
+{
+	return Detail::GetSampleMetadata(sample.GetMetadata(id), fallback);
+}
+
 template <class TYPE> REFLEX_INLINE Pair <TYPE> DSP::ClipRange(const Pair <TYPE> & outer, const Pair <TYPE> & inner)
 {
 	REFLEX_ASSERT(outer.b);
@@ -78,3 +99,4 @@ template <class TYPE> REFLEX_INLINE Pair <TYPE> DSP::ClipRange(const Pair <TYPE>
 
 	return { Clip<TYPE>(inner.a, outer.a, outer.a + (outer.b - length)), length };
 }
+

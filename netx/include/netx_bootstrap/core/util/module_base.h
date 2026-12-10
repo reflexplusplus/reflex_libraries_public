@@ -40,11 +40,14 @@ public:
 
 	protected:
 
-		Controller(ModuleBase & owner, ClassID classid, UInt version, bool has_resources) : Component(classid, version, {}, has_resources ? Component::kFlagResources : 0), owner(owner) {}
+		Controller(ModuleBase & owner, ClassID classid, UInt version, UInt8 component_flags) 
+			: Component(classid, version, {}, component_flags & (Component::kFlagResources | Component::kFlagNetworkAttachment)), owner(owner) {}
 
 		using Record = Component::Record;
 		using RtConfig = Component::RtConfig;
 
+		void OnAttachNetwork(Network & network) override;
+		void OnDetachNetwork(Network & network) override;
 		void OnStore(Data::Archive & stream) const override;
 		void OnRestore(Data::Archive::View & stream, Key32 context) override;
 		bool OnImport(UInt16 version, Data::Archive::View & stream, Key32 context) override;
@@ -79,16 +82,20 @@ protected:
 	using Resources = Controller::Resources;
 	using RtConfig = Controller::RtConfig;
 	using ProcessInfo = Controller::ProcessInfo;
-
+	REFLEX_USE_ENUM(Component, Flags);
 	
 	
 	//lifetime
 	
 	ModuleBase(ClassID class_id);	//for null
 
-	template <class... ARGS> ModuleBase(ClassID class_id, UInt16 version, bool has_resources = false, ARGS &&... args);
+	template <class... ARGS> ModuleBase(ClassID class_id, UInt16 version, UInt8 component_flags = 0, ARGS &&... args);
 
 	void AttachController();	//typically call after attaching other components, so that OnRestoreController is called last
+
+	virtual void OnAttach(Network & network) {}
+
+	virtual void OnDetach(Network & network) {}
 
 
 
@@ -126,7 +133,7 @@ protected:
 
 extern template class Netx::ModuleBase<Netx::Module>;
 
-extern template Netx::ModuleBase<Netx::Module>::ModuleBase(ClassID, UInt16, bool);
+extern template Netx::ModuleBase<Netx::Module>::ModuleBase(ClassID, UInt16, UInt8);
 
 template <class BASE> inline Netx::ModuleBase<BASE>::ModuleBase(ClassID class_id)	//for null
 	: BASE(class_id)
@@ -134,9 +141,9 @@ template <class BASE> inline Netx::ModuleBase<BASE>::ModuleBase(ClassID class_id
 {
 }
 
-template <class BASE> template <class... ARGS> inline Netx::ModuleBase<BASE>::ModuleBase(ClassID class_id, UInt16 version, bool has_resources, ARGS &&... args)
+template <class BASE> template <class... ARGS> inline Netx::ModuleBase<BASE>::ModuleBase(ClassID class_id, UInt16 version, UInt8 component_flags, ARGS &&... args)
 	: BASE(class_id, std::forward<ARGS>(args)...)
-	, controller(Retain(REFLEX_CREATE(Controller, *this, class_id, version, has_resources)))
+	, controller(Retain(REFLEX_CREATE(Controller, *this, class_id, version, component_flags)))
 {
 }
 
@@ -148,6 +155,16 @@ template <class BASE> inline void Netx::ModuleBase<BASE>::AttachController()	//t
 template <class BASE> inline Netx::ModuleBase<BASE>::~ModuleBase()
 {
 	Release(controller);
+}
+
+template <class BASE> inline void Netx::ModuleBase<BASE>::Controller::OnAttachNetwork(Network & network)
+{
+	if (IsValid(network)) owner->OnAttach(network);
+}
+
+template <class BASE> inline void Netx::ModuleBase<BASE>::Controller::OnDetachNetwork(Network & network)
+{
+	if (IsValid(network)) owner->OnDetach(network);
 }
 
 template <class BASE> inline void Netx::ModuleBase<BASE>::Controller::OnStore(Data::Archive & stream) const

@@ -19,6 +19,4 @@ namespace Netx
 	
 	void SetLevelMeterCanvas(GLX::Object & object, WillRetain <Peaks> peaks);	//use GraphicCanvas(id: meter) redraws on each frame without Redraw
 
-	void SetCursorCanvas(GLX::Object & object, WillRetain <Object> owner, FunctionPointer <Float64(Object &)> position);	//use GraphicCanvas(id: cursor), position is in viewport units, redraws on each frame without Redraw
-
 }

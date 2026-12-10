@@ -1,6 +1,7 @@
 #pragma once
 
 #include "dsp/core.h"
+#include "reflex_ext/data/hash.h"
 #include "reflex_ext/async/task.h"
 
 

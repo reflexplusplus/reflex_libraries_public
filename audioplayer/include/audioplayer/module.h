@@ -8,7 +8,7 @@
 //
 // declarations
 
-namespace Audio
+namespace AudioPlayer
 {
 	
 	extern const Reflex::Detail::Module & module;

@@ -88,14 +88,6 @@ public:
 
 
 
-	//special
-
-	void OnAttachNetwork() override;
-
-	void OnDetachNetwork() override;
-
-
-
 private:
 
 	friend class Network;
@@ -103,6 +95,10 @@ private:
 	friend class Component;
 
 		
+	void OnAttachNetwork() override final;
+
+	void OnDetachNetwork() override final;
+
 	bool OnQueryAddress(Data::Archive & address) const override final;
 
 	void OnStore(Data::Archive & stream) const override final;
