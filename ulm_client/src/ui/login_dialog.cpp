@@ -104,7 +104,7 @@ void ULM::AddLoginFlow(GLX::FlowDialog & wizard, Key32 ondone_page, decltype (&L
 		Detail::AttachStyleCascader(page);
 
 
-		auto scroller = New< GLX::ScrollerOfType <GLX::Object> >();
+		auto scroller = New< GLX::Scrollable <GLX::Object> >();
 
 		scroller->SetContent(CreateMarkupViewer(File::Extract(kUserAccountTerms)));
 
