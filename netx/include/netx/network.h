@@ -33,6 +33,8 @@ public:
 
 	static Network & null;
 
+	using Core::Network::Lock;
+
 
 
 	//types
@@ -71,11 +73,9 @@ public:
 	void ClearHistory();
 
 	using Data::History::CanUndo;
-
-	using Data::History::Undo;
-
 	using Data::History::CanRedo;
 
+	using Data::History::Undo;
 	using Data::History::Redo;
 
 	WString GetHistoryDescription(const Data::Archive::View & item);
