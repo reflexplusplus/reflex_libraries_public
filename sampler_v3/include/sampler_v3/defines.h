@@ -10,7 +10,7 @@
 
 REFLEX_NS(SamplerV3)
 
-using State = Reflex::ChangeCount<false, true>;
+using Reflex::State;
 
 extern const UInt32 kPitchParamID, kEngineXParamIDs[3], kMixParamIDs[4];
 

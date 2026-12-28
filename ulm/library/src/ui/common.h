@@ -5,6 +5,7 @@
 #include "../../include/ulm/ui/window_handle.h"
 #include "../../include/ulm/ui/activation_dialog.h"
 #include "../../include/ulm/ui/login_dialog.h"
+#include "../../include/ulm/core/detail/functions.h"
 
 
 
@@ -69,7 +70,7 @@ struct InputFormDesc
 	{
 		Key32 id;
 		WString::View title;
-		decltype (&ValidateEmail) validate = [](const CString::View&) { return true; };
+		decltype (&Detail::ValidateEmail) validate = [](const CString::View&) { return true; };
 	};
 
 	Key32 pageid;
@@ -88,18 +89,11 @@ AlreadyRetained <GLX::FlowDialog> AcquireProductWizard(GLX::Object & owner, Prod
 
 void SetStyleSheet(GLX::FlowDialog & dialog, const WString::View & path, Key32 id);
 
-
-enum LoginFlowFlags : UInt8
-{
-	kLoginFlowCreateAccount = MakeBit(0),
-	kLoginFlowAutoClose = MakeBit(1),
-};
-
 REFLEX_DECLARE_KEY32(SubmitLoginStep);
 
 void RestoreEmail(GLX::FlowDialog & wizard);
 
-void AddLoginFlow(GLX::FlowDialog & wizard, Key32 on_done_page, decltype (&Login) loginfn = &Login);
+void AddLoginFlow(GLX::FlowDialog & wizard, Key32 on_done_page);
 
 Unretained <GLX::FormEx> CreateInputForm(GLX::FlowDialog & wizard, const InputFormDesc & desc);
 

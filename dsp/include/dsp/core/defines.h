@@ -12,8 +12,8 @@
 
 REFLEX_NS(DSP)
 
-using State = Reflex::ChangeCount <false, true>;
-using StateMt = Reflex::ChangeCount <true, true>;	//TRANSITIONAL
+using Reflex::State;
+using Reflex::StateMt;
 
 using Value32 = Bootstrap::Value32;
 

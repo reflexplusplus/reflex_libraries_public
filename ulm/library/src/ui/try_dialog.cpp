@@ -42,23 +42,26 @@ AlreadyRetained <GLX::FlowDialog> ULM::AcquireTryDialog(GLX::Object & owner, Wil
 
 	wizard->RegisterPage(kRequestLicencePage, kZeroKey, kNullKey, {}, [product](GLX::FlowDialog & wizard) -> Unretained <GLX::Object>
 	{
-		wizard.SetProperty(kNullKey, RequestTrial(product, product->GetDefaultFlavour(), [&wizard](Result result, Key32 code, const Message & msg)
+		auto task = RequestTrial(GetUserLogin(), product->GetID(), product->GetDefaultFlavour());
+
+		Async::AttachAwait(wizard, kNullKey, task, [&wizard](bool, Object & object)
 		{
+			auto result = Cast<Result>(object);
 			GLX::Core::Context context;
 
-			if (result == kResultSuccess)
+			if (result->status == kResultSuccess)
 			{
 				wizard.ShowPage(kAutoActivatePage);
 			}
 			else
 			{
-				Data::SetWStringArray(wizard, Detail::kError, msg);
+				Data::SetWStringArray(wizard, Detail::kError, result->message);
 
 				Data::SetKey32(wizard, kback, Detail::kLogin);
 
 				wizard.ShowPage(Detail::kError);
 			}
-		}));
+		});
 
 		return New<GLX::Label>(L"Requesting trial licence...");
 	});

@@ -10,7 +10,7 @@
 
 REFLEX_NS(ULM)
 
-AlreadyRetained <GLX::FlowDialog> AcquireLoginDialog(GLX::Object & owner, const WString::View & stylesheet, Key32 style_id_opt, decltype (&Login) = &Login);
+AlreadyRetained <GLX::FlowDialog> AcquireLoginDialog(GLX::Object & owner, const WString::View & stylesheet, Key32 style_id_opt);
 
 constexpr WString::View kPleaseWait = L"Please wait...";
 

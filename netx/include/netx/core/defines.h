@@ -48,7 +48,7 @@ namespace Netx
 
 	using ClassID = UInt32 ;
 
-	using StateMt = Reflex::ChangeCount <true, true>;	//TRANSITIONAL
+	using Reflex::StateMt;
 
 	using Value32 = Reflex::Bootstrap::Value32;
 

@@ -8,10 +8,8 @@
 //
 //impl
 
-void ULM::AddLoginFlow(GLX::FlowDialog & wizard, Key32 ondone_page, decltype (&Login) loginfn)
+void ULM::AddLoginFlow(GLX::FlowDialog & wizard, Key32 ondone_page)
 {
-	//REFLEX_SHOWSTOPPER("message box lines");
-
 	REFLEX_DECLARE_KEY32(CreateAccountStep1);
 	REFLEX_DECLARE_KEY32(CreateAccountStep2);
 	REFLEX_DECLARE_KEY32(CreateAccountStep3);
@@ -20,11 +18,11 @@ void ULM::AddLoginFlow(GLX::FlowDialog & wizard, Key32 ondone_page, decltype (&L
 	REFLEX_DECLARE_KEY32(first_name);
 	REFLEX_DECLARE_KEY32(last_name);
 
-	static constexpr auto response_handler = [](GLX::FlowDialog & wizard, bool login, Result result, Key32 code, const Message & msg, Key32 ondone_page)
+	static constexpr auto response_handler = [](GLX::FlowDialog & wizard, bool login, const Result & result, Key32 ondone_page)
 	{
 		GLX::Core::Context context;
 
-		if (result == kResultSuccess)
+		if (result.status == kResultSuccess)
 		{
 			//StoreUserEmail(Data::GetCString(wizard, kemail));
 
@@ -37,17 +35,17 @@ void ULM::AddLoginFlow(GLX::FlowDialog & wizard, Key32 ondone_page, decltype (&L
 			}
 			else
 			{
-				ShowLoginFlowMessage(wizard, kNullKey, Detail::kLogin, true, Mid<true>(msg, 1));
+				ShowLoginFlowMessage(wizard, kNullKey, Detail::kLogin, true, Mid<true>(result.message, 1));
 			}
 
 			return;
 		}
-		else if (result == kResultFail && code == K32("ErrorAccountAlreadyExists"))
+		else if (result.status == kResultFail && result.code == K32("ErrorAccountAlreadyExists"))
 		{
 			//StoreUserEmail(Data::GetCString(wizard, kemail));
 		}
 
-		ShowLoginFlowMessage(wizard, login ? Detail::kLogin : kCreateAccountStep3, kNullKey, false, msg);
+		ShowLoginFlowMessage(wizard, login ? Detail::kLogin : kCreateAccountStep3, kNullKey, false, result.message);
 	};
 
 	wizard.RegisterPage(Detail::kLogin, kZeroKey, kSubmitLoginStep, { .prev = kCancel }, [](GLX::FlowDialog & wizard) -> Unretained <GLX::Object>
@@ -64,13 +62,13 @@ void ULM::AddLoginFlow(GLX::FlowDialog & wizard, Key32 ondone_page, decltype (&L
 			{
 				.id = kemail,
 				.title = L"Email",
-				.validate = &ValidateEmail
+				.validate = &Detail::ValidateEmail
 			},
 			.second =
 			{
 				.id = kpwd,
 				.title = L"Password",
-				.validate = &ValidatePassword
+				.validate = &Detail::ValidatePassword
 			},
 			.option_txt = L"I don't have a user account",
 			.option = kCreateAccountStep1,
@@ -80,12 +78,23 @@ void ULM::AddLoginFlow(GLX::FlowDialog & wizard, Key32 ondone_page, decltype (&L
 		return form;
 	});
 
-	wizard.RegisterPage(kSubmitLoginStep, kNullKey, kNullKey, {}, [ondone_page, loginfn](GLX::FlowDialog & wizard) -> Unretained <GLX::Object>
+	wizard.RegisterPage(kSubmitLoginStep, kNullKey, kNullKey, {}, [ondone_page](GLX::FlowDialog & wizard) -> Unretained <GLX::Object>
 	{
-		wizard.SetProperty(kNullKey, loginfn(Data::GetCString(wizard, kemail), Data::GetCString(wizard, kpwd), [&wizard, ondone_page](Result result, Key32 code, const Message & msg)
+		auto task = Login(Data::GetCString(wizard, kemail), Data::GetCString(wizard, kpwd));
+
+		Async::AttachAwait(wizard, kNullKey, task, [&wizard, ondone_page](bool, Object & object)
 		{
-			response_handler(wizard, true, result, code, msg, ondone_page);
-		}));
+			auto result = Cast<LoginResult>(object);
+			auto retain = AutoRelease(wizard);	// Storing the login can notify the dialog owner.
+			if (result->status == kResultSuccess)
+			{
+				// This flow handles its own close after storing the login.
+				if (ondone_page == kNullKey) UnsetAbstractProperty(wizard, K32("LoginListener"));
+				StoreLogin(*result);
+			}
+
+			response_handler(wizard, true, *result, ondone_page);
+		});
 
 		return New<GLX::Label>(kPleaseWait);
 	});
@@ -137,7 +146,7 @@ void ULM::AddLoginFlow(GLX::FlowDialog & wizard, Key32 ondone_page, decltype (&L
 			{
 				.id = kemail,
 				.title = L"Email",
-				.validate = &ValidateEmail
+				.validate = &Detail::ValidateEmail
 			},
 			.next = kCreateAccountStep3
 		});
@@ -170,11 +179,13 @@ void ULM::AddLoginFlow(GLX::FlowDialog & wizard, Key32 ondone_page, decltype (&L
 
 	wizard.RegisterPage(kSubmitCreateAccountStep, kNullKey, kNullKey, {}, [ondone_page](GLX::FlowDialog & wizard) -> Unretained <GLX::Object>
 	{
-		wizard.SetProperty(kNullKey, CreateAccount(Data::GetCString(wizard, kemail), Data::GetCString(wizard, kfirst_name), Data::GetCString(wizard, klast_name), [&wizard, ondone_page](Result result, Key32 code, const Message & msg)
+		auto task = CreateAccount(Data::GetCString(wizard, kemail), Data::GetCString(wizard, kfirst_name), Data::GetCString(wizard, klast_name));
+
+		Async::AttachAwait(wizard, kNullKey, task, [&wizard, ondone_page](bool, Object & object)
 		{
-			response_handler(wizard, false, result, code, msg, ondone_page);
-		}));
-			
+			response_handler(wizard, false, Cast<Result>(object), ondone_page);
+		});
+
 		return New<GLX::Label>(kPleaseWait);
 	});
 
@@ -182,7 +193,7 @@ void ULM::AddLoginFlow(GLX::FlowDialog & wizard, Key32 ondone_page, decltype (&L
 	{
 		if (auto product = GetProperty<Product>(wizard, kproduct))
 		{
-			wizard.SetProperty(kNullKey, AutoActivate(RemoveConst(*product), [&wizard](Result result, Key32 code, const Message & msg)
+			wizard.SetProperty(kNullKey, AutoActivate(RemoveConst(*product), [&wizard](ResultStatus result, Key32 code, const Message & msg)
 			{
 				GLX::Core::Context context;
 
@@ -229,15 +240,15 @@ Unretained <GLX::Object> ULM::Detail::CreateMessageBox(bool success, const Messa
 	return message_box;
 }
 
-AlreadyRetained <GLX::FlowDialog> ULM::AcquireLoginDialog(GLX::Object & owner, const WString::View & stylesheet, Key32 style_id_opt, decltype (&Login) loginfn)
+AlreadyRetained <GLX::FlowDialog> ULM::AcquireLoginDialog(GLX::Object & owner, const WString::View & stylesheet, Key32 style_id_opt)
 {
 	auto wizard = New<GLX::FlowDialog>(kLoginPageTitle);
 
 	Data::SetBool(wizard, GLX::kresizable, true);
 
-	AddLoginFlow(wizard, kNullKey, loginfn);
+	AddLoginFlow(wizard, kNullKey);
 
-	SetAbstractProperty(wizard, kNullKey, CreateLoginListener([wizard]()
+	SetAbstractProperty(wizard, K32("LoginListener"), CreateLoginListener([wizard]()
 	{
 		if (GetUserID())
 		{

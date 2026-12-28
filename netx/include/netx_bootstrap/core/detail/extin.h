@@ -50,6 +50,8 @@ public:
 
 	virtual bool IsPlaying() const = 0;
 
+	virtual Float32 GetBps() const = 0;
+
 	virtual const bool & IsPlayingMt() const = 0;
 
 	virtual const Float32 & GetBpsMt() const = 0;

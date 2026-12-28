@@ -11,7 +11,8 @@
 
 REFLEX_NS(DSP)
 
-inline const decltype(&File::GetPath) kGetPathFns[] = { &File::GetPath, &File::GetResolvedPath };
+ConstRetained <Sample> RetrieveSample(File::ResourcePool & resourcespool, WString::View path);
+
 
 Pair <WString::View, File::Attributes::Status> GetSamplePathEx(const File::ResourcePool::Lock & lock, const Sample & sample, bool resolved = true, File::Attributes::Status fallback = {});
 
@@ -47,6 +48,9 @@ bool WriteWav(System::FileHandle & dest, const DSP::Sample & sample, UInt start,
 
 bool WriteWav(System::FileHandle & dest, System::FileHandle & source, UInt nchn, Float sr, UInt bitdepth, const Data::PropertySet & metadata = REFLEX_NULL(Data::PropertySet));
 
+
+inline const decltype(&File::GetPath) kGetPathFns[] = { &File::GetPath, &File::GetResolvedPath };
+
 REFLEX_END
 
 
@@ -74,6 +78,13 @@ REFLEX_END
 
 //
 //impl
+
+inline ConstRetained <DSP::Sample> DSP::RetrieveSample(File::ResourcePool & resourcespool, WString::View path)
+{
+	File::ResourcePool::Lock lock(resourcespool);
+
+	return Sample::Retrieve(lock, path);
+}
 
 REFLEX_INLINE Reflex::Bootstrap::Value32 DSP::Detail::GetSampleMetadata(Data::Archive::View metadata, Bootstrap::Value32 fallback)
 {

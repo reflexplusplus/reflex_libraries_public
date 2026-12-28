@@ -14,58 +14,53 @@ WString MakeOfflineOutputPath(Product & product)
 	return Join(System::GetPath(System::kPathDesktop), ToWString(product.GetName().a), L" Offline Activation Request", System::kPathDelimiter);
 }
 
+struct AutoActivator :
+	public Object,
+	public Signal <ResultStatus, Key32, const Message&>
+{
+	struct ListenerImpl :
+		public Reference <AutoActivator>,
+		public Signal <ResultStatus, Key32, const Message&>::Listener
+	{
+		ListenerImpl(AutoActivator & activator, const Product::ActivateCallback & callback)
+			: Reference<AutoActivator>(activator)
+			, Listener(activator, callback)
+		{
+		}
+	};
+
+	AutoActivator(Product & product)
+	{
+		m_action = product.AutoActivate([this, &product](ResultStatus result, Key32 code, const Message & msg)
+		{
+			if (result == kResultSuccess)
+			{
+				GLX::Core::Context context;
+
+				auto licenceinfo = GetLicenceInfo(product);
+
+				//auto type = NSA::GetLicenceTypeOrFlavourString(Data::Unpack<Key32>(Data::GetBinary(licenceinfo, kType)), false);
+
+				auto serial = Data::Unpack<CString::View>(Data::GetBinary(licenceinfo, kSerial));
+
+				auto notification = Join("Activated ", product.GetName().b, ' ', '[', serial, ']');
+
+				EmitGlobalNotification(ToWString(notification));
+			}
+
+			Notify(result, code, msg);
+
+			product.UnsetProperty<AutoActivator>(kNullKey);
+		});
+	}
+
+	Reference <Object> m_action;
+};
+
 REFLEX_END_INTERNAL
 
 Unretained <Object> ULM::AutoActivate(Product & product, const Product::ActivateCallback & callback)
 {
-	struct AutoActivator :
-		public Object,
-		public Signal <Result, Key32, const Message&>
-	{
-		AutoActivator(Product & product)
-			: product(product)
-		{
-			m_action = product.AutoActivate([this](Result result, Key32 code, const Message & msg)
-			{
-				auto & product = AutoActivator::product;
-							
-				if (result == kResultSuccess)
-				{
-					GLX::Core::Context context;
-
-					auto licenceinfo = GetLicenceInfo(product);
-
-					//auto type = NSA::GetLicenceTypeOrFlavourString(Data::Unpack<Key32>(Data::GetBinary(licenceinfo, kType)), false);
-
-					auto serial = Data::Unpack<CString::View>(Data::GetBinary(licenceinfo, kSerial));
-
-					auto notification = Join("Activated ", product.GetName().b, ' ', '[', serial, ']');
-
-					EmitGlobalNotification(ToWString(notification));
-				}
-
-				Notify(result, code, msg);
-
-				product.UnsetProperty<AutoActivator>(kNullKey);
-			});
-		}
-		
-		Product & product;
-
-		Reference <Object> m_action;
-
-		struct ListenerImpl : 
-			public Reference <AutoActivator>,
-			public Signal <Result,Key32,const Message&>::Listener
-		{
-			ListenerImpl(AutoActivator & activator, const Product::ActivateCallback & callback)
-				: Reference<AutoActivator>(activator)
-				, Listener(activator, callback)
-			{
-			}
-		};
-	};
-
 	if (GetUserLogin())
 	{
 		auto activator = Data::Detail::AcquireProperty<AutoActivator>(product, kNullKey, product);
@@ -91,7 +86,7 @@ AlreadyRetained <GLX::FlowDialog> ULM::AcquireActivationDialog(GLX::Object & own
 
 	static constexpr WString::View kProductActivation = L"Product Activation";
 
-	static constexpr auto response_handler = [](GLX::FlowDialog & wizard, Result result, Key32 code, const Message & msg)
+	static constexpr auto response_handler = [](GLX::FlowDialog & wizard, ResultStatus result, Key32 code, const Message & msg)
 	{
 		GLX::Core::Context context;
 
@@ -102,7 +97,7 @@ AlreadyRetained <GLX::FlowDialog> ULM::AcquireActivationDialog(GLX::Object & own
 			break;
 
 		case kResultFail:
-			ShowLoginFlowMessage(wizard, kActivateBySerialPage, kNullKey, false, Mid<true>(msg, 1));
+			ShowLoginFlowMessage(wizard, kActivateBySerialPage, kNullKey, false, Mid(msg, msg.GetSize() > 1 ? 1 : 0));
 			break;
 
 		case kResultNoConnection:
@@ -134,13 +129,13 @@ AlreadyRetained <GLX::FlowDialog> ULM::AcquireActivationDialog(GLX::Object & own
 			{
 				.id = kemail,
 				.title = L"Email",
-				.validate = &ValidateEmail
+				.validate = &Detail::ValidateEmail
 			},
 			.second =
 			{
 				.id = kpwd,
 				.title = L"Password",
-				.validate = &ValidatePassword
+				.validate = &Detail::ValidatePassword
 			},
 			.option_txt = L"Activate with my Licence Key instead",
 			.option = kActivateBySerialPage,
@@ -152,7 +147,7 @@ AlreadyRetained <GLX::FlowDialog> ULM::AcquireActivationDialog(GLX::Object & own
 
 	//wizard->RegisterPage(kSubmitLoginStep, kNullKey, kNullKey, {}, [product](Bootstrap::FlowDialog & wizard) -> Unretained <GLX::Object>
 	//{
-	//	SetProperty(wizard, kNullKey, product->Activate(Data::GetCString(wizard, kemail), Data::GetCString(wizard, kserial), false, [&wizard](Result result, Key32 code, const Message & msg)
+	//	SetProperty(wizard, kNullKey, product->Activate(Data::GetCString(wizard, kemail), Data::GetCString(wizard, kserial), false, [&wizard](ResultStatus result, Key32 code, const Message & msg)
 	//	{
 	//		response_handler(wizard, result, code, msg);
 	//	}));
@@ -174,13 +169,13 @@ AlreadyRetained <GLX::FlowDialog> ULM::AcquireActivationDialog(GLX::Object & own
 			{
 				.id = kemail,
 				.title = L"Email",
-				.validate = &ValidateEmail
+				.validate = &Detail::ValidateEmail
 			},
 			.second =
 			{
 				.id = kserial,
 				.title = L"Licence Key",
-				.validate = &ValidateLicenceCode
+				.validate = &Detail::ValidateLicenceCode
 			},
 			.option_txt = L"Activate via login instead",
 			.option = Detail::kLogin,
@@ -192,7 +187,7 @@ AlreadyRetained <GLX::FlowDialog> ULM::AcquireActivationDialog(GLX::Object & own
 
 	wizard->RegisterPage(kSubmitSerialStep, kNullKey, kNullKey, {}, [product](GLX::FlowDialog & wizard) -> Unretained <GLX::Object>
 	{
-		wizard.SetProperty(kNullKey, product->Activate(Data::GetCString(wizard, kemail), Data::GetCString(wizard, kserial), false, [&wizard](Result result, Key32 code, const Message & msg)
+		wizard.SetProperty(kNullKey, product->Activate(Data::GetCString(wizard, kemail), Data::GetCString(wizard, kserial), false, [&wizard](ResultStatus result, Key32 code, const Message & msg)
 		{
 			response_handler(wizard, result, code, msg);
 		}));
@@ -206,7 +201,7 @@ AlreadyRetained <GLX::FlowDialog> ULM::AcquireActivationDialog(GLX::Object & own
 
 		auto serial = Data::GetCString(wizard, kserial);
 
-		wizard.SetProperty(kNullKey, product->CreateOfflineRequest(email, serial, false, [&wizard, product](const Data::Archive::View & request)
+		wizard.SetProperty(kNullKey, product->CreateOfflineRequest(email, serial, [&wizard, product](const Data::Archive::View & request)
 		{
 			auto folder = MakeOfflineOutputPath(product);
 
@@ -230,7 +225,7 @@ AlreadyRetained <GLX::FlowDialog> ULM::AcquireActivationDialog(GLX::Object & own
 	{
 		auto filename = Data::GetWString(wizard, koffline_response_filename);
 
-		wizard.SetProperty(kNullKey, product->SubmitOfflineResponse(File::Open(filename), [&wizard](Result result, Key32 code, const Message & msg)
+		wizard.SetProperty(kNullKey, product->SubmitOfflineResponse(File::Open(filename), [&wizard](ResultStatus result, Key32 code, const Message & msg)
 		{
 			response_handler(wizard, result, code, msg);
 		}));
